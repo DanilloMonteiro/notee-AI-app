@@ -16,6 +16,8 @@ import { CHART_LIMITS, createEmptyChart, isChartBlock } from '../features/charts
 import { splitPastedText } from '../features/charts/detectTables';
 import { cleanBlock, hasStructure, organizeText } from '../features/notes/organizeText';
 import { OrganizeAiModal } from '../features/notes/OrganizeAiModal';
+import { NoteWidget } from '../features/widgets/NoteWidget';
+import { WidgetAiModal } from '../features/widgets/WidgetAiModal';
 import { locateQuote } from '../features/notes/anchors';
 import { buildMarkedHtml, parseMarks } from '../features/notes/markSegments';
 import { MarkPopover } from '../features/notes/MarkPopover';
@@ -462,6 +464,9 @@ export function Note() {
   // Aviso com "Desfazer": { message, restore: { blocks, title } | null, offerOrganize } (colagem, organizar, IA).
   const [notice, setNotice] = useState(null);
   const [showOrganizeAi, setShowOrganizeAi] = useState(false);
+  // Widget contextual (ADR-048): card de apoio abaixo da barra de ferramentas; null = nenhum.
+  const [widget, setWidget] = useState(null);
+  const [showWidgetAi, setShowWidgetAi] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -558,6 +563,18 @@ export function Note() {
 
   useEffect(() => {
     loadNoteAndDoubts();
+  }, [id]);
+
+  // O widget carrega à parte: se falhar, a nota abre normalmente sem ele.
+  useEffect(() => {
+    let alive = true;
+    setWidget(null);
+    apiFetch(`/notes/${id}/widget`)
+      .then(w => alive && setWidget(w || null))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, [id]);
 
   useEffect(() => {
@@ -1697,7 +1714,41 @@ export function Note() {
             >
               <Icon name="spark" className="sm" /> Organizar com IA
             </button>
+            {!widget && (
+              <button
+                className="ne-ai-tool"
+                onClick={() => (isDirty ? addToast('Salve a nota antes de sugerir um widget.', 'info') : setShowWidgetAi(true))}
+                disabled={isTrashed}
+                title="Sugere um card de apoio (linha do tempo, livros, pessoas…) a partir do texto salvo, com custo e confirmação"
+              >
+                <Icon name="spark" className="sm" /> Sugerir widget
+              </button>
+            )}
           </div>
+
+          {widget && (
+            <NoteWidget
+              noteId={id}
+              widget={widget}
+              noteVersion={note.version}
+              isDirty={isDirty}
+              disabled={isTrashed}
+              onChange={setWidget}
+              onRegenerate={() => setShowWidgetAi(true)}
+              onError={message => addToast(message, 'warning')}
+            />
+          )}
+
+          {showWidgetAi && (
+            <WidgetAiModal
+              noteId={id}
+              onGenerated={w => {
+                setWidget(w);
+                setShowWidgetAi(false);
+              }}
+              onClose={() => setShowWidgetAi(false)}
+            />
+          )}
 
           {showOrganizeAi && (
             <OrganizeAiModal

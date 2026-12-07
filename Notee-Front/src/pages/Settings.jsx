@@ -166,6 +166,25 @@ export function Settings() {
 
             <div className="settings-row">
               <div>
+                <h4>Widget contextual automático</h4>
+                <p>
+                  Depois de salvar uma nota com bastante texto novo, sugerir sozinho um card de apoio (linha do tempo, livros, pessoas…).
+                  Usa o mesmo provedor e as mesmas regras do botão “Sugerir widget”, com custo por geração. Widgets fixados ou
+                  dispensados nunca são trocados.
+                </p>
+              </div>
+              <button
+                className={`switch ${prefs.autoWidget ? 'on' : ''}`}
+                role="switch"
+                aria-checked={!!prefs.autoWidget}
+                aria-label="Widget contextual automático"
+                disabled={saving}
+                onClick={() => update({ autoWidget: !prefs.autoWidget })}
+              />
+            </div>
+
+            <div className="settings-row">
+              <div>
                 <h4>Usar IA externa</h4>
                 <p>{consentText(prefs?.externalProviderName)}</p>
                 {prefs.externalAiConsent && prefs.consentVersion !== prefs.currentConsentVersion && (
