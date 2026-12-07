@@ -258,3 +258,16 @@ Modo atual da IA: [mentora | desenvolvedora autorizada]
   - `npm test` 71/71; `npm run build` ok; `oxlint` sem avisos novos nos arquivos alterados.
   - Uma consulta real ao OpenAlex com termo genérico ("photosynthesis efficiency", sem dados do usuário) confirmou filtros e campos. Não verificados: criação de nota com artigos de ponta a ponta com provedor real, e a interface no navegador.
 - Para usar localmente: `dotnet ef database update --project src/NoteLab` e reiniciar a API; aceitar o termo v3 em Configurações. Opcional: chave gratuita do OpenAlex em `OpenAlex:ApiKey`.
+
+## Atualização 07/12/2026 — Widget contextual da nota (ADR-048)
+
+- Antes, na `feature/fontes-academicas`: cadastro/login robustos (`5d03d38`, `acc80b4`) e o plano do widget (`d9c6347`), enviados ao GitHub.
+- Branch `feature/widget-contextual` (criada a partir da `feature/fontes-academicas`, ainda não mesclada na `main`). Backend: `0429c37`; modo automático: `f1e0e5d`; front: `0d52f02`.
+- Backend: `NoteWidget` + migration `AddNoteWidgets`; `NoteWidgetAi` (prompt, parse, limites, URLs descartadas); conferência `OpenLibraryLookup`/`WikidataLookup`/`WidgetVerifier`; endpoints `/notes/{id}/widget` (GET, estimate, POST) e `/widgets/{id}/pin|dismiss`; rate limit `widget-ai`; simulação local determinística; `UserPreferences.AutoWidget` + migration `AddAutoWidgetPreference`; `NoteWidgetAutoWorker`.
+- Front: botão "Sugerir widget", `WidgetAiModal`, card `NoteWidget` abaixo da barra `ne-tools` com renderizadores por tipo, selo de conferência, Fixar/Atualizar/Dispensar, aviso de nota alterada, recolher lembrado no navegador; opção em Configurações.
+- Validação (execuções reais nesta data):
+  - `dotnet test`: 291/291 (novos: `NoteWidgetAiTests`, `WidgetVerificationTests` com Open Library/Wikidata simulados). `has-pending-model-changes`: sem pendências.
+  - HTTP em Postgres 16 descartável (container removido ao final) + API em `:5099` com `Widgets__Verify=false`: `widgets` 28/28 (inclui modo automático), `notes` 36/36, `organize` 12/12, `preferences` 9/9, `auth` 29/29, `revisions` 9/9, `compose` 16/16, `taxonomy` 6/6. As demais suítes não foram executadas nesta rodada.
+  - `npm test` 87/87; `npm run build` ok; `oxlint` sem avisos novos nos arquivos do widget.
+  - **Não verificados:** a interface no navegador (extensão do Chrome desconectada); a conferência contra Open Library e Wikidata reais; geração com provedor externo real.
+- Para usar localmente: `dotnet ef database update --project src/NoteLab` e reiniciar a API.

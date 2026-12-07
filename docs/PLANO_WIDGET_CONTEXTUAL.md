@@ -1,6 +1,6 @@
 # Widget contextual da nota (ADR-048, proposta)
 
-> Status: **proposta, não implementada** (planejada em 24/11/2026). Endpoints e tabela são propostas, não contratos aprovados.
+> Status: **implementado em 07/12/2026** na branch `feature/widget-contextual` (ver ADR-048 e `ESTADO_DO_PROJETO.md`). Desvio do plano: o modo automático usa polling da tabela de notas, sem outbox.
 
 ## Contexto
 A pessoa quer que, conforme o assunto da nota, apareça **no máximo um** card especial logo abaixo da barra de ferramentas do editor (`ne-tools`: tipo de bloco, Dúvida, Comentar, Citar…), para ajudar a se situar no tema: linha do tempo histórica, livros de referência, pessoas relacionadas, conceitos-chave, lugares, fórmulas.

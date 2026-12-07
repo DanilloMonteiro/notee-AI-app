@@ -14,6 +14,7 @@
 | `notes.categories` | ID, OwnerId, Name, NormalizedName; UNIQUE(owner,nome normalizado) |
 | `notes.tags`, `notes.note_tags` | tags por owner, N:N com FK segura e UNIQUE(NoteId,TagId) |
 | `notes.settings` | NoteId único, `AutoResearchOverride = Inherit / On / Off`, bloqueio externo, versão |
+| `NoteWidgets` (ADR-048) | Id, NoteId (FK cascade), OwnerId, NoteVersion, TextLength, Kind, Title, `PayloadJson` JSONB (itens conferidos), Status `Suggested`/`Pinned`/`Dismissed`, Provider, CostUsd, timestamps; UNIQUE(NoteId) filtrado por Status <> Dismissed; índice (OwnerId, NoteId). `UserPreferences.AutoWidget` bool (padrão false) |
 | `research.doubts` | OwnerId, NoteId, âncora (opcional apenas na extensão mapa), pergunta, origem, status e versão |
 | `research.analysis_runs`, `suggestions` | NoteRevisionId, provider, propostas com Accepted/Dismissed/Stale; dedup por contexto |
 | `research.jobs` | DoubtId, ContextRevisionId, status, lease/fencing/cancelamento, snapshots e timestamps |

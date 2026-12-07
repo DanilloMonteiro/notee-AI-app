@@ -7,7 +7,7 @@ namespace NoteLab.Infrastructure;
 
 /// <summary>
 /// Modo automático do widget contextual (ADR-048). Só para contas com <c>AutoWidget</c> ligado (padrão: desligado).
-/// A tabela de notas é a fila (como o SourceCheckWorker): a cada ciclo procura notas salvas há pelo menos
+/// A tabela de notas é a fila (sem evento no outbox nem acoplamento ao salvamento): a cada ciclo procura notas salvas há pelo menos
 /// <c>Widgets:AutoDelaySeconds</c> (não gera enquanto a pessoa ainda edita) e que:
 /// - nunca tiveram widget e têm texto com pelo menos <see cref="MinChars"/> caracteres; ou
 /// - têm widget sugerido (ou tentativa sem tipo) de versão anterior e o texto mudou mais de <see cref="MinChars"/> caracteres.

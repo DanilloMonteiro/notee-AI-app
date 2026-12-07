@@ -109,3 +109,15 @@ Todas as rotas abaixo exigem autenticação e filtram pelo dono da sessão.
 - A resposta de IA só é gravada se cada `sourceExcerpt` for uma substring literal do excerto enviado. O histórico guarda veredito, argumentos, provedor, tokens e custo reportado.
 
 O navegador detecta padrões locais de citação e apresenta sugestões para aceite individual. A bibliografia publicada usa formatação próxima da ABNT, sem declarar conformidade normativa; cada publicação congela status/link de snapshot disponível. Arquivos e trechos da fonte nunca são publicados.
+
+## Atualização 07/12/2026 — widget contextual da nota (ADR-048)
+
+- `GET /notes/{id}/widget` → `200 NoteWidget` (o ativo, `suggested` ou `pinned`) ou `204` sem widget; `404` nota alheia.
+- `NoteWidget` = `{ id, noteId, kind: timeline|books|people|concepts|places|formulas, title, items: [WidgetItem], status: suggested|pinned|dismissed, provider, costUsd|null, noteVersion, stale, createdAt }`.
+- `WidgetItem` (campos por tipo; nulos omitidos): timeline `{year, endYear?, label, isNoteFocus?}`; books `{title, author?, year?}`; people `{name, born?, died?, role?}`; concepts `{term, definition}`; places `{name, why?, lat?, lon?}`; formulas `{name, expression, meaning?}`. Só a conferência preenche `verified`, `verifiedBy` (openlibrary|wikidata), `url`, `coverUrl`, `lat`, `lon`.
+- `POST /notes/{id}/widget/estimate` `{}` → `200 { provider, providerName, external, consentGiven, externalConfigured, estimatedInputTokens, estimatedOutputTokens, estimatedCostUsd|null, maxPerHour, hasPinned, truncated }`. Não envia nada.
+- `POST /notes/{id}/widget` `{ confirm: true, replace?: bool }` → `200 { kind, widget: NoteWidget|null, provider, external, inputTokens, outputTokens, costUsd|null }`; `kind: "none"` e `widget: null` quando nenhum tipo se encaixa (nada salvo). Usa o texto **salvo** da nota.
+- `POST /widgets/{wid}/pin` e `POST /widgets/{wid}/dismiss` → `200 NoteWidget`.
+- Erros: `400` sem `confirm`, nota com menos de 40 caracteres, nota na lixeira ou fixar um dispensado; `404` nota/widget alheio; `409 { code: "WidgetPinned" }` gerar com fixado sem `replace`, ou geração simultânea; `422` resposta da IA inaproveitável; `429` cota (`Ai:WidgetMaxPerHour`, padrão 10/h); `502` falha do provedor.
+- `GET/PATCH /me/preferences` ganha `autoWidget` (padrão `false`).
+- Configuração: `Widgets:Verify` (padrão true), `Widgets:OpenLibraryUrl`, `Widgets:WikidataApiUrl`, `Widgets:AutoEnabled`, `Widgets:AutoPollSeconds` (30), `Widgets:AutoDelaySeconds` (120).
