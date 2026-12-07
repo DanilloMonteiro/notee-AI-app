@@ -31,6 +31,11 @@ public class FakeAiService : IAiService
             string result = JsonSerializer.Serialize(new { verdict = "insufficient", arguments = new[] { new { point = "A simulação não avalia a afirmação.", sourceExcerpt = evidence } } });
             return Task.FromResult(new AiCompletion(result, Math.Max(1, user.Length / 4), Math.Max(1, result.Length / 4)));
         }
+        if (system.StartsWith(NoteWidgetAi.Marker, StringComparison.Ordinal))
+        {
+            string widget = NoteWidgetAi.FakeWidget(NoteWidgetAi.ExtractNote(user) ?? "");
+            return Task.FromResult(new AiCompletion(widget, Math.Max(1, user.Length / 4), Math.Max(1, widget.Length / 4)));
+        }
         if (system.StartsWith(NoteComposer.Marker, StringComparison.Ordinal))
         {
             string composed = NoteComposer.FakeCompletion(user);

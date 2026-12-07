@@ -68,6 +68,10 @@ jobs:
       Claude__BaseUrl: http://localhost:5198
       # ADR-047: OpenAlex falso (mesmo servidor da suíte admin); nas outras suítes a porta fica fechada e a busca de artigos cai no caminho sem fontes.
       OpenAlex__BaseUrl: http://localhost:5198
+      # ADR-048: widget contextual sem conferência externa nos testes (Open Library/Wikidata nunca são chamados).
+      Widgets__Verify: "false"
+      Widgets__OpenLibraryUrl: http://127.0.0.1:58099
+      Widgets__WikidataApiUrl: http://127.0.0.1:58099/w/api.php
       Messaging__Sqs__ServiceUrl: http://localhost:4566
       Messaging__Sqs__QueueUrl: http://localhost:4566/000000000000/notee-research-jobs
       DOTNET_NOLOGO: "true"

@@ -120,6 +120,11 @@ builder.Services.AddHttpClient<DeepSeekAiService>();
 // ADR-047: origens de fonte plugáveis (web do DeepSeek e artigos do OpenAlex) combinadas pelo SourceSearchService.
 builder.Services.AddHttpClient<DeepSeekWebSearch>();
 builder.Services.AddHttpClient<OpenAlexSearch>();
+// Widget contextual (ADR-048): catálogos para conferir livros, pessoas, lugares e datas.
+builder.Services.AddHttpClient<OpenLibraryLookup>();
+builder.Services.AddHttpClient<WikidataLookup>();
+builder.Services.AddScoped<WidgetVerifier>();
+builder.Services.AddScoped<NoteWidgetService>();
 builder.Services.AddTransient<ISourceSearchProvider>(sp => sp.GetRequiredService<DeepSeekWebSearch>());
 builder.Services.AddTransient<ISourceSearchProvider>(sp => sp.GetRequiredService<OpenAlexSearch>());
 builder.Services.AddTransient<SourceSearchService>();
@@ -149,6 +154,7 @@ builder.Services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = authPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     // Cota por usuário do "Organizar com IA" (ADR-037).
     options.AddOrganizeAiRateLimit(builder.Configuration);
+    options.AddWidgetAiRateLimit(builder.Configuration);
     options.AddTaxonomyAiRateLimit(builder.Configuration);
     options.AddComposeAiRateLimit(builder.Configuration);
     options.AddCommentRateLimit(builder.Configuration);
@@ -233,6 +239,7 @@ app.MapSourceRuleEndpoints();
 app.MapNoteEndpoints();
 app.MapNoteCommentEndpoints();
 app.MapOrganizeAiEndpoints();
+app.MapNoteWidgetEndpoints();
 app.MapTaxonomyAiEndpoints();
 app.MapComposeAiEndpoints();
 app.MapResearchEndpoints();

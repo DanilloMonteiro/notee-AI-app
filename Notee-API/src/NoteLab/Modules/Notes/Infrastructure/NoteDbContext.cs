@@ -17,6 +17,7 @@ public sealed class NoteDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<SocialReaction> SocialReactions { get; set; }
     public DbSet<Note> Notes { get; set; }
     public DbSet<NoteComment> NoteComments { get; set; }
+    public DbSet<NoteWidget> NoteWidgets { get; set; }
     public DbSet<Category> Categories { get; set; }
     public DbSet<Tag> Tags { get; set; }
     public DbSet<Doubt> Doubts { get; set; }
@@ -72,6 +73,22 @@ public sealed class NoteDbContext : IdentityDbContext<ApplicationUser>
             e.Property(c => c.Text).HasMaxLength(2000).IsRequired();
             e.HasOne<Note>().WithMany().HasForeignKey(c => c.NoteId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(c => new { c.NoteId, c.OwnerId });
+        });
+
+        // Widget contextual (ADR-048): no máximo um ativo (não dispensado) por nota.
+        modelBuilder.Entity<NoteWidget>(e =>
+        {
+            e.HasKey(w => w.Id);
+            e.Property(w => w.OwnerId).IsRequired();
+            e.Property(w => w.Kind).HasMaxLength(16).IsRequired();
+            e.Property(w => w.Title).HasMaxLength(NoteWidget.TitleMaxLength).IsRequired();
+            e.Property(w => w.PayloadJson).HasColumnType("jsonb").IsRequired();
+            e.Property(w => w.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(w => w.Provider).HasMaxLength(32).IsRequired();
+            e.Property(w => w.CostUsd).HasPrecision(12, 6);
+            e.HasOne<Note>().WithMany().HasForeignKey(w => w.NoteId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(w => w.NoteId).IsUnique().HasFilter("\"Status\" <> 'Dismissed'");
+            e.HasIndex(w => new { w.OwnerId, w.NoteId });
         });
 
         modelBuilder.Entity<Doubt>().OwnsOne(d => d.Anchor, a =>
