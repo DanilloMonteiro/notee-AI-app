@@ -5167,3 +5167,159 @@ a.ne-widget-verified:hover {
   margin: 1px 0 0;
   color: var(--muted);
 }
+
+/* ===== Galeria pública de widgets (/widgets, ADR-048) ===== */
+.wg-page {
+  min-height: 100vh;
+  background: var(--bg);
+}
+.wg-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 22px 24px;
+}
+.wg-main {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 8px 24px 72px;
+}
+.wg-title {
+  margin: 6px 0 10px;
+  font-size: 30px;
+  letter-spacing: -0.02em;
+}
+.wg-lead {
+  max-width: 720px;
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.wg-notice {
+  max-width: 720px;
+  margin-bottom: 22px;
+}
+.wg-controls {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 0 -8px 18px;
+  padding: 10px 8px;
+  background: var(--bg);
+}
+.wg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.wg-chip:hover {
+  border-color: var(--brand);
+}
+.wg-chip.is-active {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+}
+.wg-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.wg-list {
+  display: grid;
+  gap: 18px;
+}
+.wg-item {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 24px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-soft);
+}
+.wg-kind {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+.wg-kind-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.wg-kind-id {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+.wg-facts {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.wg-facts dt {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.wg-facts dd {
+  margin: 2px 0 0;
+}
+.wg-preview .ne-widget {
+  margin: 0;
+}
+.wg-preview-note {
+  margin: 0 0 8px;
+}
+.wg-how {
+  margin-top: 36px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.wg-how h2 {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+.wg-how ol {
+  margin: 0 0 18px;
+  padding-left: 20px;
+  line-height: 1.7;
+  font-size: 14px;
+}

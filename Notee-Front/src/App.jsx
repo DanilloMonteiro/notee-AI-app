@@ -24,6 +24,7 @@ import { SourcesPage } from './features/sources/SourcesPage';
 import { AdminAiPage, AdminLoginPage } from './features/admin/AdminPages';
 import { ADMIN_PATH } from './features/admin/adminApi';
 import { LibraryPage, PublicNotePage, PublicProfilePage, SharedNotePage } from './features/publishing/PublicPages';
+import { WidgetGalleryPage } from './features/widgets/WidgetGalleryPage';
 
 // Roteador de dados: necessário para o useBlocker (aviso ao sair da nota sem salvar).
 const router = createBrowserRouter(
@@ -34,6 +35,7 @@ const router = createBrowserRouter(
           <Route path="/register" element={<Register />} />
           {/* Leitura pública: sem login */}
           <Route path="/library" element={<LibraryPage />} />
+          <Route path="/widgets" element={<WidgetGalleryPage />} />
           <Route path="/p/:handle/:slug" element={<PublicNotePage />} />
           <Route path="/s/:token" element={<SharedNotePage />} />
           <Route path="/u/:handle" element={<PublicProfilePage />} />

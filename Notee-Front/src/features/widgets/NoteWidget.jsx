@@ -15,8 +15,9 @@ const RENDERERS = {
   formulas: FormulasWidget,
 };
 
-export function NoteWidget({ noteId, widget, noteVersion, isDirty, disabled, onChange, onRegenerate, onError }) {
-  const [collapsed, setCollapsed] = useState(() => readCollapsed(noteId));
+/** `readOnly`: só exibição (galeria pública), sem ações nem chamadas à API e sem lembrar o recolhido. */
+export function NoteWidget({ noteId, widget, noteVersion, isDirty, disabled, onChange, onRegenerate, onError, readOnly = false }) {
+  const [collapsed, setCollapsed] = useState(() => (readOnly ? false : readCollapsed(noteId)));
   const [busy, setBusy] = useState(false);
   const meta = kindMeta(widget.kind);
   const badge = verificationBadge(widget.kind, widget.items);
@@ -26,7 +27,7 @@ export function NoteWidget({ noteId, widget, noteVersion, isDirty, disabled, onC
 
   const toggle = () => {
     setCollapsed(c => {
-      writeCollapsed(noteId, !c);
+      if (!readOnly) writeCollapsed(noteId, !c);
       return !c;
     });
   };
@@ -60,6 +61,7 @@ export function NoteWidget({ noteId, widget, noteVersion, isDirty, disabled, onC
           </span>
         )}
         <span className="ne-tool-spacer" />
+        {!readOnly && (
         <div className="ne-widget-actions">
           {!pinned && (
             <button className="btn compact ghost" onClick={() => act('pin')} disabled={busy || disabled} title="Manter este widget mesmo se a nota mudar">
@@ -73,9 +75,10 @@ export function NoteWidget({ noteId, widget, noteVersion, isDirty, disabled, onC
             <Icon name="close" className="sm" /> Dispensar
           </button>
         </div>
+        )}
       </header>
 
-      {stale && !collapsed && (
+      {stale && !collapsed && !readOnly && (
         <p className="ne-widget-stale tiny">
           <Icon name="info" className="sm" /> A nota mudou desde que este widget foi gerado.{' '}
           <button className="link-btn" onClick={onRegenerate} disabled={busy || disabled || isDirty}>
