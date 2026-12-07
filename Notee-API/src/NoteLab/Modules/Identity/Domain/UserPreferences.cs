@@ -22,6 +22,8 @@ public sealed class UserPreferences
     public DateTimeOffset? ConsentedAt { get; private set; }
     /// <summary>Origem padrão das fontes: mixed (artigos primeiro), academic, web ou none (ADR-047).</summary>
     public string SourceMode { get; private set; } = "mixed";
+    /// <summary>Gerar o widget contextual sozinho depois de salvar a nota (ADR-048). Desligado por padrão.</summary>
+    public bool AutoWidget { get; private set; }
     public long Version { get; private set; } = 1;
     public DateTimeOffset UpdatedAt { get; private set; }
 
@@ -46,6 +48,12 @@ public sealed class UserPreferences
     public void SetAutoResearch(bool enabled)
     {
         AutoResearch = enabled;
+        Touch();
+    }
+
+    public void SetAutoWidget(bool enabled)
+    {
+        AutoWidget = enabled;
         Touch();
     }
 

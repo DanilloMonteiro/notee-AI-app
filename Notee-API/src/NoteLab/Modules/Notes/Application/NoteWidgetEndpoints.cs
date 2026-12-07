@@ -39,7 +39,12 @@ public sealed class NoteWidgetService(NoteDbContext db, AiProviderSelector selec
 
     public static string NoteText(Note note) => note.PlainText ?? "";
 
-    public async Task<WidgetGeneration> GenerateAsync(Note note, UserPreferences prefs, bool replacePinned, CancellationToken ct)
+    /// <param name="automatic">
+    /// Modo automático: "nenhum tipo se encaixa" fica registrado (linha dispensada, kind none) para o worker
+    /// não repetir a chamada a cada ciclo; só tenta de novo quando a nota mudar bastante.
+    /// </param>
+    public async Task<WidgetGeneration> GenerateAsync(Note note, UserPreferences prefs, bool replacePinned, CancellationToken ct,
+        bool automatic = false)
     {
         string provider = selector.Describe(prefs);
         IAiService ai = selector.For(prefs);
@@ -82,6 +87,14 @@ public sealed class NoteWidgetService(NoteDbContext db, AiProviderSelector selec
         if (draft.IsNone)
         {
             Runs.Add(1, new("provider", provider), new("result", "none"));
+            if (automatic)
+            {
+                var marker = new NoteWidget(note.Id, note.OwnerId, note.Version, text.Length, NoteWidgetAi.KindNone, "", "[]", provider, cost);
+                marker.Dismiss();
+                db.NoteWidgets.Add(marker);
+                await db.SaveChangesAsync(ct);
+            }
+
             return new(null, null, provider, completion.InputTokens, completion.OutputTokens, cost);
         }
 

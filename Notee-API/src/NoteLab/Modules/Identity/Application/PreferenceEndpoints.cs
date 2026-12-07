@@ -21,11 +21,14 @@ public record PreferencesResponse(
 
     /// <summary>Origem padrão das fontes (ADR-047): mixed, academic, web ou none.</summary>
     public string SourceMode { get; init; } = "mixed";
+
+    /// <summary>Gerar widget contextual sozinho ao salvar (ADR-048).</summary>
+    public bool AutoWidget { get; init; }
 }
 
 /// <summary>Campos nulos não são alterados. Conceder consentimento exige ConsentVersion vigente.</summary>
 public record UpdatePreferencesRequest(bool? ResearchEnabled, bool? ExternalAiConsent, int? ConsentVersion, long ExpectedVersion, bool? AutoResearch = null,
-    string? SourceMode = null);
+    string? SourceMode = null, bool? AutoWidget = null);
 
 public record MeResponse(string Id, string? Email, string? FullName, string? PhoneNumber);
 
@@ -55,7 +58,7 @@ public sealed class PreferencesService
         _selector.ExternalConfigured,
         _selector.Describe(p),
         p.Version)
-    { ExternalProviderName = _selector.Active.Name, SourceMode = p.SourceMode };
+    { ExternalProviderName = _selector.Active.Name, SourceMode = p.SourceMode, AutoWidget = p.AutoWidget };
 
     public async Task<MapResult<PreferencesResponse>> UpdateAsync(string userId, UpdatePreferencesRequest request, CancellationToken ct)
     {
@@ -78,6 +81,11 @@ public sealed class PreferencesService
             if (request.AutoResearch.HasValue)
             {
                 prefs.SetAutoResearch(request.AutoResearch.Value);
+            }
+
+            if (request.AutoWidget.HasValue)
+            {
+                prefs.SetAutoWidget(request.AutoWidget.Value);
             }
 
             if (request.SourceMode is not null)

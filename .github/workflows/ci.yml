@@ -70,6 +70,8 @@ jobs:
       OpenAlex__BaseUrl: http://localhost:5198
       # ADR-048: widget contextual sem conferência externa nos testes (Open Library/Wikidata nunca são chamados).
       Widgets__Verify: "false"
+      Widgets__AutoPollSeconds: "1"
+      Widgets__AutoDelaySeconds: "0"
       Widgets__OpenLibraryUrl: http://127.0.0.1:58099
       Widgets__WikidataApiUrl: http://127.0.0.1:58099/w/api.php
       Messaging__Sqs__ServiceUrl: http://localhost:4566

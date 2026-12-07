@@ -1841,6 +1841,9 @@ namespace NoteLab.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(true);
 
+                    b.Property<bool>("AutoWidget")
+                        .HasColumnType("boolean");
+
                     b.Property<int?>("ConsentVersion")
                         .HasColumnType("integer");
 

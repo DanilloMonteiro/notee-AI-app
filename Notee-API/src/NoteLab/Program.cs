@@ -125,6 +125,7 @@ builder.Services.AddHttpClient<OpenLibraryLookup>();
 builder.Services.AddHttpClient<WikidataLookup>();
 builder.Services.AddScoped<WidgetVerifier>();
 builder.Services.AddScoped<NoteWidgetService>();
+builder.Services.AddHostedService<NoteWidgetAutoWorker>(); // só age para contas com AutoWidget ligado
 builder.Services.AddTransient<ISourceSearchProvider>(sp => sp.GetRequiredService<DeepSeekWebSearch>());
 builder.Services.AddTransient<ISourceSearchProvider>(sp => sp.GetRequiredService<OpenAlexSearch>());
 builder.Services.AddTransient<SourceSearchService>();

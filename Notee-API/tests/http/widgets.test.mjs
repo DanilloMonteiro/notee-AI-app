@@ -58,4 +58,33 @@ ok(r.status === 200 && r.json.kind === 'none' && r.json.widget === null, 'nenhum
 await call(t, 'POST', `/notes/${note.id}/trash`, {});
 ok((await call(t, 'POST', `/notes/${note.id}/widget`, { confirm: true })).status === 400, 'nota na lixeira -> 400');
 
+// Modo automático (precisa de Widgets__AutoPollSeconds=1 e Widgets__AutoDelaySeconds=0, como no CI).
+const longText = Array.from({ length: 8 }, (_, i) => `Em ${1900 + i * 10} aconteceu um marco importante da história do país, com mudanças sociais e econômicas.`).join(' ');
+const sleep = ms => new Promise(res => setTimeout(res, ms));
+const waitWidget = async (token, noteId, tries = 12) => {
+  for (let i = 0; i < tries; i++) {
+    const res = await call(token, 'GET', `/notes/${noteId}/widget`);
+    if (res.status === 200) return res;
+    await sleep(500);
+  }
+  return null;
+};
+
+const off = await newUser('wid-auto-off');
+const offNote = (await call(off, 'POST', '/notes', { title: 'Sem automático', content: blocks(longText) })).json;
+ok((await call(off, 'GET', '/me/preferences')).json?.autoWidget === false, 'automático vem desligado');
+ok((await waitWidget(off, offNote.id, 6)) === null, 'automático desligado não gera nada');
+
+const on = await newUser('wid-auto-on');
+const prefs = (await call(on, 'GET', '/me/preferences')).json;
+r = await call(on, 'PATCH', '/me/preferences', { expectedVersion: prefs.version, autoWidget: true });
+ok(r.status === 200 && r.json.autoWidget === true, 'ligar automático nas preferências');
+const onNote = (await call(on, 'POST', '/notes', { title: 'Com automático', content: blocks(longText) })).json;
+const auto = await waitWidget(on, onNote.id);
+ok(auto?.json?.kind === 'timeline' && auto.json.status === 'suggested', 'automático gera widget sugerido depois de salvar');
+const pinnedAuto = await call(on, 'POST', `/widgets/${auto?.json?.id}/pin`, {});
+await call(on, 'PUT', `/notes/${onNote.id}`, { title: onNote.title, content: blocks(`${longText} ${longText}`), expectedVersion: onNote.version, tagIds: [] });
+await sleep(3000);
+ok(pinnedAuto.status === 200 && (await call(on, 'GET', `/notes/${onNote.id}/widget`)).json?.id === auto?.json?.id, 'automático não substitui widget fixado');
+
 process.exit(summary('widgets') ? 1 : 0);
