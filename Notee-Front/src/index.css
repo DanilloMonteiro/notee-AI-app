@@ -349,6 +349,119 @@ p + p {
   font-weight: 600;
   color: #435449;
 }
+/* Validação de formulário (login/cadastro) */
+.field input[aria-invalid='true'] {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+.field input[aria-invalid='true']:focus {
+  outline: 2px solid rgba(172, 69, 60, 0.25);
+  outline-offset: 1px;
+}
+.field-error {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--danger);
+}
+.field-error .icon {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  margin-top: 1px;
+}
+.field-error a {
+  color: var(--danger);
+  font-weight: 600;
+  text-decoration: underline;
+}
+.field-hint {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.field-hint.warning {
+  color: var(--amber);
+}
+.password-input {
+  position: relative;
+}
+.password-input input {
+  padding-right: 42px;
+}
+/* Edge/IE têm o próprio olho: fica só o nosso. */
+.password-input input::-ms-reveal,
+.password-input input::-ms-clear {
+  display: none;
+}
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.password-toggle:hover {
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+.password-toggle:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+.password-toggle .icon {
+  width: 17px;
+  height: 17px;
+}
+.password-rules {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.password-rules li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.password-rules li .icon {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.password-rules li.ok {
+  color: var(--brand);
+}
+.password-rules li.missing .dot {
+  width: 12px;
+  display: inline-grid;
+  place-items: center;
+}
+.password-rules li.missing .dot::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+@media (max-width: 420px) {
+  .password-rules {
+    grid-template-columns: 1fr;
+  }
+}
 input[type='text'],
 input[type='email'],
 input[type='password'],

@@ -4,11 +4,13 @@ export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 /** Erro HTTP com status e Problem Details (title/detail) quando a API os envia. */
 export class ApiError extends Error {
-  constructor(status, problem) {
+  constructor(status, problem, retryAfter = null) {
     super(problem?.detail || problem?.title || `Erro ${status}: Falha na requisição ao backend.`);
     this.name = 'ApiError';
     this.status = status;
     this.problem = problem;
+    /** Segundos indicados pelo cabeçalho Retry-After (429/423), quando a API envia. */
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -101,7 +103,8 @@ export async function apiFetch(endpoint, options = {}) {
     } catch {
       // corpo vazio ou não-JSON
     }
-    throw new ApiError(response.status, problem);
+    const retryAfter = Number.parseInt(response.headers.get('Retry-After') ?? '', 10);
+    throw new ApiError(response.status, problem, Number.isFinite(retryAfter) ? retryAfter : null);
   }
 
   // O .NET retorna 204 (No Content) para DELETE ou PUTs vazios.
