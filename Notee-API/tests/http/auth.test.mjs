@@ -41,6 +41,34 @@ const b = (await call(null, 'POST', '/auth/login', { email, password: 'Senha!For
 await call(null, 'POST', '/auth/logout', { refreshToken: a.refreshToken });
 ok((await call(null, 'POST', '/auth/refresh', { refreshToken: b.refreshToken })).status === 200, 'outra sessão continua válida');
 
+// Erros específicos (cadastro e login robustos)
+const badEmail = await call(null, 'POST', '/auth/register', { ...account, email: 'sem-arroba' });
+ok(badEmail.status === 400 && badEmail.json?.some(e => e.code === 'InvalidEmail'), 'e-mail inválido -> 400 InvalidEmail');
+const dup = await call(null, 'POST', '/auth/register', { ...account, email: `  ${email.toUpperCase()} ` });
+ok(dup.status === 400 && dup.json?.some(e => e.code === 'DuplicateEmail'), 'e-mail duplicado (caixa/espaços diferentes) -> DuplicateEmail');
+const many = await call(null, 'POST', '/auth/register', { email: `x${email}`, password: 'fraca' });
+const codes = new Set((many.json ?? []).map(e => e.code));
+ok(many.status === 400 && codes.has('InvalidFullName') && codes.has('PasswordRequiresDigit'), 'cadastro devolve todos os erros de uma vez');
+const noPass = await call(null, 'POST', '/auth/register', { ...account, email: `np${email}`, password: '' });
+ok(noPass.status === 400 && noPass.json?.some(e => e.code === 'PasswordRequired'), 'senha vazia -> 400 PasswordRequired (não 500)');
+
+const wrong = await call(null, 'POST', '/auth/login', { email, password: 'errada' });
+ok(wrong.json?.code === 'InvalidCredentials', 'senha errada traz code InvalidCredentials');
+const ghost = await call(null, 'POST', '/auth/login', { email: `ninguem${email}`, password: 'x' });
+ok(ghost.status === 401 && ghost.json?.code === 'InvalidCredentials', 'e-mail inexistente responde igual à senha errada');
+const empty = await call(null, 'POST', '/auth/login', { email: '', password: '' });
+ok(empty.status === 400 && empty.json?.code === 'MissingCredentials', 'login vazio -> 400 MissingCredentials');
+ok((await call(null, 'POST', '/auth/login', { email: `  ${email} `, password: 'Senha!Forte123' })).status === 200, 'login ignora espaços no e-mail');
+
+// Bloqueio após 5 senhas erradas seguidas, com tempo de espera
+const lockEmail = `lock${email}`;
+await call(null, 'POST', '/auth/register', { ...account, email: lockEmail });
+let last;
+for (let i = 0; i < 5; i++) last = await call(null, 'POST', '/auth/login', { email: lockEmail, password: 'errada' });
+ok(last.status === 423 && last.json?.code === 'LockedOut' && last.json?.retryAfterSeconds > 0, '5 erros seguidos -> 423 LockedOut');
+const stillLocked = await call(null, 'POST', '/auth/login', { email: lockEmail, password: 'Senha!Forte123' });
+ok(stillLocked.status === 423, 'conta bloqueada recusa até a senha certa');
+
 ok((await call(null, 'POST', '/auth/forgot-password', { email: 'naoexiste@test.local' })).status === 200, 'esqueci a senha não revela se o e-mail existe');
 
 process.exit(summary('auth') ? 1 : 0);

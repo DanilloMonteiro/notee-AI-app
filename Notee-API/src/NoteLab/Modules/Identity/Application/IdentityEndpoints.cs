@@ -22,10 +22,22 @@ public static class IdentityEndpoints
     {
         var group = app.MapGroup("/auth").RequireRateLimiting("auth");
 
-        group.MapPost("/register", async (UserManager<ApplicationUser> userManager, RegisterRequest request) =>
+        group.MapPost("/register", async (UserManager<ApplicationUser> userManager, ILogger<Program> logger, RegisterRequest request) =>
         {
             // Mesmo formato dos erros do Identity ({ code, description }) para o frontend tratar tudo igual.
+            // Todos os problemas voltam de uma vez, para a pessoa corrigir o formulário numa só tentativa.
             var invalid = new List<IdentityError>();
+            string email = (request.Email ?? "").Trim();
+            if (email.Length == 0)
+            {
+                invalid.Add(new IdentityError { Code = "EmailRequired", Description = "Informe seu e-mail." });
+            }
+            else if (!AccountData.IsValidEmail(email))
+            {
+                invalid.Add(new IdentityError { Code = "InvalidEmail", Description = "Informe um e-mail válido, ex.: voce@exemplo.com." });
+            }
+
+            string password = request.Password ?? "";
             string? fullName = AccountData.NormalizeFullName(request.FullName);
             if (fullName is null)
             {
@@ -38,24 +50,71 @@ public static class IdentityEndpoints
                 invalid.Add(new IdentityError { Code = "InvalidPhoneNumber", Description = "Informe um telefone válido com DDD, ex.: (11) 98765-4321." });
             }
 
+            var user = new ApplicationUser { UserName = email, Email = email, FullName = fullName, PhoneNumber = phone };
+            if (password.Length == 0)
+            {
+                invalid.Add(new IdentityError { Code = "PasswordRequired", Description = "Crie uma senha." });
+            }
+            else if (invalid.Count > 0)
+            {
+                // Já há erro em outro campo: valida a senha também, para não esconder os problemas dela.
+                foreach (IPasswordValidator<ApplicationUser> validator in userManager.PasswordValidators)
+                {
+                    IdentityResult check = await validator.ValidateAsync(userManager, user, password);
+                    invalid.AddRange(check.Errors);
+                }
+            }
+
             if (invalid.Count > 0)
             {
                 return Results.BadRequest(invalid);
             }
 
-            var user = new ApplicationUser { UserName = request.Email, Email = request.Email, FullName = fullName, PhoneNumber = phone };
-            var result = await userManager.CreateAsync(user, request.Password);
+            IdentityResult result;
+            try
+            {
+                result = await userManager.CreateAsync(user, password);
+            }
+            catch (DbUpdateException ex)
+            {
+                // Dois cadastros simultâneos com o mesmo e-mail: o índice único do banco barra o segundo.
+                logger.LogInformation(ex, "Cadastro concorrente barrado pelo índice único");
+                return Results.BadRequest(new[] { new IdentityError { Code = "DuplicateEmail", Description = "Já existe uma conta com este e-mail." } });
+            }
+
             return result.Succeeded ? Results.Ok() : Results.BadRequest(result.Errors);
         });
 
-        group.MapPost("/login", async (UserManager<ApplicationUser> userManager, NoteDbContext db, JwtSettings jwt, LoginrRequest request, CancellationToken ct) =>
+        group.MapPost("/login", async (UserManager<ApplicationUser> userManager, NoteDbContext db, JwtSettings jwt, HttpContext http, LoginrRequest request, CancellationToken ct) =>
         {
-            var user = await userManager.FindByEmailAsync(request.Email);
-            if (user == null || !await userManager.CheckPasswordAsync(user, request.Password))
+            string email = (request.Email ?? "").Trim();
+            string password = request.Password ?? "";
+            if (email.Length == 0 || password.Length == 0)
             {
-                return Results.Unauthorized();
+                return AuthProblem(StatusCodes.Status400BadRequest, "MissingCredentials", "Dados incompletos", "Informe e-mail e senha.");
             }
 
+            var user = await userManager.FindByEmailAsync(email);
+            if (user == null)
+            {
+                // Mesma resposta da senha errada: não revela quais e-mails têm conta.
+                return InvalidCredentials();
+            }
+
+            if (await userManager.IsLockedOutAsync(user))
+            {
+                return LockedOut(http, await userManager.GetLockoutEndDateAsync(user));
+            }
+
+            if (!await userManager.CheckPasswordAsync(user, password))
+            {
+                await userManager.AccessFailedAsync(user); // conta a falha; na 5ª seguida bloqueia por 15 min
+                return await userManager.IsLockedOutAsync(user)
+                    ? LockedOut(http, await userManager.GetLockoutEndDateAsync(user))
+                    : InvalidCredentials();
+            }
+
+            await userManager.ResetAccessFailedCountAsync(user);
             return Results.Ok(await IssueAsync(db, jwt, user.Id, familyId: null, ct));
         });
 
@@ -159,6 +218,25 @@ public static class IdentityEndpoints
             signingCredentials: new SigningCredentials(jwt.SigningKey, SecurityAlgorithms.HmacSha256));
 
         return new AuthResponse(new JwtSecurityTokenHandler().WriteToken(token), accessExpires, refreshToken, session.ExpiresAt);
+    }
+
+    /// <summary>ProblemDetails com um <c>code</c> estável, que o frontend traduz sem depender do texto.</summary>
+    private static IResult AuthProblem(int status, string code, string title, string detail, IDictionary<string, object?>? extra = null)
+    {
+        var extensions = new Dictionary<string, object?>(extra ?? new Dictionary<string, object?>()) { ["code"] = code };
+        return Results.Problem(statusCode: status, title: title, detail: detail, extensions: extensions);
+    }
+
+    private static IResult InvalidCredentials() =>
+        AuthProblem(StatusCodes.Status401Unauthorized, "InvalidCredentials", "Credenciais inválidas", "E-mail ou senha incorretos.");
+
+    private static IResult LockedOut(HttpContext http, DateTimeOffset? lockoutEnd)
+    {
+        int seconds = Math.Max(1, (int)Math.Ceiling(((lockoutEnd ?? DateTimeOffset.UtcNow) - DateTimeOffset.UtcNow).TotalSeconds));
+        http.Response.Headers.RetryAfter = seconds.ToString();
+        return AuthProblem(StatusCodes.Status423Locked, "LockedOut", "Conta bloqueada temporariamente",
+            "Muitas tentativas de senha incorretas. Por segurança, a conta foi bloqueada temporariamente.",
+            new Dictionary<string, object?> { ["retryAfterSeconds"] = seconds });
     }
 
     private static Task RevokeFamilyAsync(NoteDbContext db, Guid familyId, DateTimeOffset now, CancellationToken ct) =>

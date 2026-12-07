@@ -42,4 +42,30 @@ public static class AccountData
 
         return trimmed.StartsWith('+') ? "+" + digits : digits;
     }
+
+    /// <summary>Tamanho máximo das colunas Email/UserName do Identity.</summary>
+    public const int EmailMaxLength = 256;
+
+    /// <summary>
+    /// Formato prático de e-mail: local@dominio.tld, sem espaços, com ponto no domínio.
+    /// Mesma regra do frontend (authValidation.js); a posse do endereço não é verificada aqui.
+    /// </summary>
+    public static bool IsValidEmail(string? value)
+    {
+        string email = (value ?? "").Trim();
+        if (email.Length is 0 or > EmailMaxLength || email.Any(char.IsWhiteSpace))
+        {
+            return false;
+        }
+
+        int at = email.IndexOf('@');
+        if (at <= 0 || at != email.LastIndexOf('@') || at > 64)
+        {
+            return false;
+        }
+
+        string domain = email[(at + 1)..];
+        int dot = domain.LastIndexOf('.');
+        return dot > 0 && dot < domain.Length - 2 && !domain.Contains("..") && !domain.StartsWith('-') && !email.Contains("..");
+    }
 }

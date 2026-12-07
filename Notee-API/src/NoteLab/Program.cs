@@ -85,7 +85,20 @@ builder.Services.AddSingleton<IAmazonS3>(sp =>
 });
 builder.Services.AddSingleton<SourceArchiveStorage>();
 builder.Services.AddDbContext<NoteDbContext>(options => options.UseNpgsql(connectionString));
-builder.Services.AddIdentityCore<ApplicationUser>().AddEntityFrameworkStores<NoteDbContext>().AddDefaultTokenProviders();
+builder.Services.AddIdentityCore<ApplicationUser>(o =>
+{
+    // Mesmas regras exibidas no cadastro (Notee-Front/src/features/auth/authValidation.js).
+    o.User.RequireUniqueEmail = true; // também liga a validação de formato do e-mail no Identity
+    o.Password.RequiredLength = 8;
+    o.Password.RequireDigit = true;
+    o.Password.RequireLowercase = true;
+    o.Password.RequireUppercase = true;
+    o.Password.RequireNonAlphanumeric = true;
+    // Bloqueio temporário por conta contra força bruta (o rate limit de /auth cobre por IP).
+    o.Lockout.AllowedForNewUsers = true;
+    o.Lockout.MaxFailedAccessAttempts = 5;
+    o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+}).AddEntityFrameworkStores<NoteDbContext>().AddDefaultTokenProviders();
 builder.Services.AddNoteeObservability(builder.Configuration); // OpenTelemetry, health checks, ProblemDetails com traceId
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddEndpointsApiExplorer();
@@ -119,6 +132,16 @@ int authPerMinute = builder.Configuration.GetValue<int?>("RateLimit:AuthPerMinut
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    // Diz ao cliente quanto esperar; o frontend mostra "tente de novo em N s".
+    options.OnRejected = (ctx, _) =>
+    {
+        if (ctx.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter))
+        {
+            ctx.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+        }
+
+        return ValueTask.CompletedTask;
+    };
     // Limite global por usuário/IP (M14); /auth tem limite próprio mais restrito.
     options.GlobalLimiter = ObservabilityExtensions.ApiLimiter(builder.Configuration.GetValue<int?>("RateLimit:ApiPerMinute") ?? 600);
     options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
@@ -151,10 +174,17 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("FrontendUI", policy =>
     {
-        // Origens permitidas vêm de Cors:Origins (padrão: portas locais do Vite/React)
-        policy.WithOrigins(corsOrigins)
+        // Origens permitidas vêm de Cors:Origins (padrão: portas locais do Vite/React).
+        // Em Development aceita também qualquer porta de localhost: o Vite troca de porta
+        // sozinho (5173 → 5174...) quando a padrão está ocupada por outro projeto.
+        bool isDev = builder.Environment.IsDevelopment();
+        policy.SetIsOriginAllowed(origin =>
+                  corsOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase)
+                  || (isDev && Uri.TryCreate(origin, UriKind.Absolute, out Uri? uri)
+                      && uri.Scheme is "http" or "https" && uri.IsLoopback))
               .AllowAnyHeader()  // Permite enviarmos o cabeçalho "Authorization: Bearer..."
-              .AllowAnyMethod(); // Permite GET, POST, PUT, DELETE, etc.
+              .AllowAnyMethod() // Permite GET, POST, PUT, DELETE, etc.
+              .WithExposedHeaders("Retry-After"); // o navegador só deixa o JS ler cabeçalhos expostos
     });
 });
 
@@ -180,6 +210,9 @@ app.UseSerilogRequestLogging(options =>
 });
 
 
+// CORS antes do tratamento de exceções: um 500 continua com Access-Control-Allow-Origin,
+// e o navegador mostra o erro real em vez de "CORS error".
+app.UseCors("FrontendUI");
 app.UseExceptionHandler();
 app.UseSecurityHeaders();
 app.UseStatusCodePages();
@@ -189,7 +222,6 @@ if (app.Environment.IsDevelopment() || builder.Configuration.GetValue<bool>("Swa
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-app.UseCors("FrontendUI");
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

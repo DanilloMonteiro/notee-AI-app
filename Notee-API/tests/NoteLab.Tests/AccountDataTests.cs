@@ -42,4 +42,27 @@ public class AccountDataTests
     [InlineData("11+987654321")]
     public void NormalizePhone_rejects_empty_or_invalid(string? input) =>
         Assert.Null(AccountData.NormalizePhone(input));
+
+    [Theory]
+    [InlineData("ana@exemplo.com")]
+    [InlineData("a.b+tag@sub.dominio.com.br")]
+    [InlineData("  ana@x.io  ")]
+    public void IsValidEmail_accepts_common_addresses(string input) =>
+        Assert.True(AccountData.IsValidEmail(input));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("ana")]
+    [InlineData("ana@")]
+    [InlineData("@x.com")]
+    [InlineData("ana@x")]
+    [InlineData("ana@x.c")]
+    [InlineData("a@@x.com")]
+    [InlineData("a b@x.com")]
+    [InlineData("ana@x..com")]
+    [InlineData("ana..b@x.com")]
+    [InlineData("ana@-x.com")]
+    public void IsValidEmail_rejects_invalid(string? input) =>
+        Assert.False(AccountData.IsValidEmail(input));
 }
